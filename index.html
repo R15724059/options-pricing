@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Option Valuation using Binomial Trees (CRR)</title>
+  <style>
+    body {
+      font-family: Arial, "Microsoft JhengHei", sans-serif;
+      margin: 24px;
+      background-color: #f8fafc;
+      color: #1e293b;
+    }
+    .header-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #0f172a;
+      color: #ffffff;
+      padding: 14px 20px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+    }
+    .student-tag {
+      background: #2563eb;
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-weight: bold;
+    }
+    .container {
+      display: grid;
+      grid-template-columns: 340px 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+    .card {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 16px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    }
+    .param-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .param-row label {
+      font-weight: 600;
+      font-size: 14px;
+    }
+    .param-row input, .param-row select {
+      width: 140px;
+      padding: 6px 8px;
+      border: 1px solid #94a3b8;
+      border-radius: 4px;
+      font-size: 14px;
+    }
+    .btn-group {
+      display: flex;
+      gap: 10px;
+      margin-top: 14px;
+    }
+    button {
+      flex: 1;
+      padding: 10px 12px;
+      border: none;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .btn-calc {
+      background-color: #16a34a;
+      color: #fff;
+    }
+    .btn-clear {
+      background-color: #dc2626;
+      color: #fff;
+    }
+    .result-box {
+      margin-top: 16px;
+      padding: 12px;
+      background: #eff6ff;
+      border-left: 4px solid #2563eb;
+      border-radius: 4px;
+      font-size: 15px;
+    }
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      margin-top: 10px;
+      font-size: 13px;
+      overflow-x: auto;
+      display: block;
+    }
+    th, td {
+      border: 1px solid #cbd5e1;
+      padding: 6px 8px;
+      text-align: right;
+      min-width: 78px;
+    }
+    th {
+      background-color: #f1f5f9;
+      text-align: center;
+    }
+    h3 {
+      margin-top: 0;
+      margin-bottom: 10px;
+      font-size: 16px;
+    }
+    .tree-section {
+      margin-bottom: 24px;
+    }
+    @media (max-width: 860px) {
+      .container {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="header-bar">
+    <div><strong>Project 2: Option Valuation using Binomial Trees (CRR)</strong></div>
+    <div class="student-tag">【59 吳】</div>
+  </div>
+
+  <div class="container">
+    <div class="card">
+      <h3>輸入參數 (Inputs)</h3>
+      <div class="param-row">
+        <label for="spot">Spot (股價)</label>
+        <input type="number" id="spot" step="any" value="70" />
+      </div>
+      <div class="param-row">
+        <label for="K">K (執行價)</label>
+        <input type="number" id="K" step="any" value="80" />
+      </div>
+      <div class="param-row">
+        <label for="T">T (年期)</label>
+        <input type="number" id="T" step="any" value="1" />
+      </div>
+      <div class="param-row">
+        <label for="rf">rf (無風險利率)</label>
+        <input type="number" id="rf" step="any" value="0.02" />
+      </div>
+      <div class="param-row">
+        <label for="vol">vol (波動度)</label>
+        <input type="number" id="vol" step="any" value="0.2" />
+      </div>
+      <div class="param-row">
+        <label for="n">n (期數 / 步數)</label>
+        <input type="number" id="n" step="1" min="1" max="30" value="5" />
+      </div>
+      <div class="param-row">
+        <label for="opType">OpType (C買權 / P賣權)</label>
+        <select id="opType">
+          <option value="P" selected>P (Put 賣權)</option>
+          <option value="C">C (Call 買權)</option>
+        </select>
+      </div>
+      <div class="param-row">
+        <label for="exType">ExType (E歐式 / A美式)</label>
+        <select id="exType">
+          <option value="A" selected>A (American 美式)</option>
+          <option value="E">E (European 歐式)</option>
+        </select>
+      </div>
+
+      <div class="btn-group">
+        <button class="btn-calc" onclick="CRRTree()">計算選擇權</button>
+        <button class="btn-clear" onclick="ClearTree()">清除樹</button>
+      </div>
+
+      <div class="result-box">
+        <div><strong>選擇權價值：</strong><span id="optionValue">-</span></div>
+        <div style="margin-top:6px; font-size:12px; color:#475569;" id="paramsInfo"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="tree-section">
+        <h3>價格樹 (Stock Price Tree)</h3>
+        <div id="stockTreeContainer">尚未計算，請點擊「計算選擇權」。</div>
+      </div>
+      <div class="tree-section">
+        <h3>選擇權樹 (Option Value Tree)</h3>
+        <div id="optionTreeContainer">尚未計算，請點擊「計算選擇權」。</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function ClearTree() {
+      document.getElementById("optionValue").textContent = "-";
+      document.getElementById("paramsInfo").textContent = "";
+      document.getElementById("stockTreeContainer").innerHTML = "已清除樹狀資料。";
+      document.getElementById("optionTreeContainer").innerHTML = "已清除樹狀資料。";
+    }
+
+    function CRRTree() {
+      const Spot = parseFloat(document.getElementById("spot").value);
+      const K = parseFloat(document.getElementById("K").value);
+      const T = parseFloat(document.getElementById("T").value);
+      const rf = parseFloat(document.getElementById("rf").value);
+      const vol = parseFloat(document.getElementById("vol").value);
+      const n = parseInt(document.getElementById("n").value, 10);
+      const OpType = document.getElementById("opType").value;
+      const ExType = document.getElementById("exType").value;
+
+      if ([Spot, K, T, rf, vol].some(Number.isNaN) || Number.isNaN(n) || n < 1 || T <= 0) {
+        alert("請輸入有效的數值參數（期數 n >= 1，年期 T > 0）。");
+        return;
+      }
+
+      const dt = T / n;
+      const u = Math.exp(vol * Math.sqrt(dt));
+      const d = 1 / u;
+      const p = (Math.exp(rf * dt) - d) / (u - d);
+
+      // 股價樹 S[t][j]
+      const S = Array.from({ length: n + 1 }, () => Array(n + 2).fill(null));
+      S[0][1] = Spot;
+      for (let t = 1; t <= n; t++) {
+        for (let j = 1; j <= t + 1; j++) {
+          S[t][j] = Spot * Math.pow(u, t - j + 1) * Math.pow(d, j - 1);
+        }
+      }
+
+      // 到期選擇權價值 Op[n][j]
+      const Op = Array.from({ length: n + 1 }, () => Array(n + 2).fill(null));
+      for (let j = 1; j <= n + 1; j++) {
+        if (OpType === "C") {
+          Op[n][j] = Math.max(S[n][j] - K, 0);
+        } else if (OpType === "P") {
+          Op[n][j] = Math.max(K - S[n][j], 0);
+        }
+      }
+
+      // 往回折現與提前履約判斷
+      const disc = Math.exp(-rf * dt);
+      for (let t = n - 1; t >= 0; t--) {
+        for (let j = 1; j <= t + 1; j++) {
+          const holdVal = disc * (p * Op[t + 1][j] + (1 - p) * Op[t + 1][j + 1]);
+          if (ExType === "A") {
+            if (OpType === "C") {
+              Op[t][j] = Math.max(S[t][j] - K, holdVal);
+            } else if (OpType === "P") {
+              Op[t][j] = Math.max(K - S[t][j], holdVal);
+            }
+          } else if (ExType === "E") {
+            Op[t][j] = holdVal;
+          }
+        }
+      }
+
+      document.getElementById("optionValue").textContent = Op[0][1].toFixed(6);
+      document.getElementById("paramsInfo").textContent =
+        `dt = ${dt.toFixed(4)}, u = ${u.toFixed(6)}, d = ${d.toFixed(6)}, p = ${p.toFixed(6)}`;
+
+      renderTreeTable("stockTreeContainer", S, n, false);
+      renderTreeTable("optionTreeContainer", Op, n, true);
+    }
+
+    function renderTreeTable(containerId, matrix, n, isOptionTree) {
+      let html = "<table><thead><tr><th>節點 j \\ 期數 t</th>";
+      for (let t = 0; t <= n; t++) {
+        html += `<th>t = ${t}</th>`;
+      }
+      html += "</tr></thead><tbody>";
+
+      const maxRows = isOptionTree ? n + 1 : n + 1;
+      for (let j = 1; j <= maxRows; j++) {
+        html += `<tr><th>j = ${j}</th>`;
+        for (let t = 0; t <= n; t++) {
+          const val = (t <= n && j <= t + 1) ? matrix[t][j] : null;
+          html += `<td>${val !== null && val !== undefined ? Number(val).toFixed(6) : ""}</td>`;
+        }
+        html += "</tr>";
+      }
+      html += "</tbody></table>";
+      document.getElementById(containerId).innerHTML = html;
+    }
+
+    window.addEventListener("DOMContentLoaded", CRRTree);
+  </script>
+</body>
+</html>
